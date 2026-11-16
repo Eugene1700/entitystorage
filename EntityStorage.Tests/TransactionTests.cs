@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using EntityStorage.Abstract;
 using EntityStorage.Core;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +19,7 @@ namespace EntityStorage.Tests
             await using var context = new TransactionContext(new DbContextOptionsBuilder()
                 .UseSqlite(connection).Options);
             await context.Database.EnsureCreatedAsync();
-            var storage = new EFEntityStorage<TransactionContext>(context, new Clock(), new TestMode(mode));
+            var storage = new EFEntityStorage(context, new Clock(), new TestMode(mode));
             var updatedId = await storage.Create(new TestModel { Count = 1 });
             var deletedId = await storage.Create(new TestModel { Count = 2 });
 
@@ -41,7 +40,7 @@ namespace EntityStorage.Tests
             public TranslatorMode TranslatorMode => mode;
         }
 
-        private sealed class TransactionContext(DbContextOptions options) : DbContext(options)
+        private sealed class TransactionContext(DbContextOptions options) : EfDbContext(options)
         {
             protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<TestModel>();
         }

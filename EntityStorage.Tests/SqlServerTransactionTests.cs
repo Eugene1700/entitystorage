@@ -131,9 +131,9 @@ public class SqlServerTransactionTests
     private ServerContext CreateContext(int commandTimeout = 15) => new(new DbContextOptionsBuilder()
         .UseSqlServer(connectionString, sql => sql.CommandTimeout(commandTimeout)).Options);
 
-    private static EFEntityStorage<ServerContext> Storage(ServerContext context) => new(context, new Clock(), new EfMode());
+    private static EFEntityStorage Storage(ServerContext context) => new(context, new Clock(), new EfMode());
     private sealed class EfMode : IMode { public TranslatorMode TranslatorMode => TranslatorMode.EFOnly; }
-    private sealed class ServerContext(DbContextOptions options) : DbContext(options)
+    private sealed class ServerContext(DbContextOptions options) : EfDbContext(options)
     {
         protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<TestModel>();
     }

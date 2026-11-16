@@ -4,16 +4,15 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading.Tasks;
-using EntityStorage.Abstract;
 using LinqToDB.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace EntityStorage.Core
 {
-    public sealed class EFEntityStorage<TContext> : IEntityStorage where TContext : DbContext
+    public sealed class EFEntityStorage : IEntityStorage
     {
-        private readonly TContext _context;
-        private readonly IEntityStorageClock _clock;
+        private readonly EfDbContext _context;
+        private readonly IClock _clock;
         private readonly IMode _mode;
 
         private static readonly PropertyInfo VersionPropertyInfo =
@@ -22,7 +21,7 @@ namespace EntityStorage.Core
         private static readonly PropertyInfo ModificationTimePropertyInfo =
             typeof(ModifiableEntity).GetProperty(nameof(ModifiableEntity.ModificationTime));
 
-        public EFEntityStorage(TContext context, IEntityStorageClock clock, IMode mode)
+        public EFEntityStorage(EfDbContext context, IClock clock, IMode mode)
         {
             _context = context;
             _clock = clock;

@@ -6,7 +6,7 @@
 
 Проекты используют .NET 10. Обновлены EF Core до 10.0.14, linq2db.EntityFrameworkCore до 10.7.0 и Z.EntityFramework.Plus.EFCore до 10.105.9. Тесты используют NUnit 5.0.0.
 
-Сохранены текущие изменения API: `IEntityStorageClock`, `EFEntityStorage<TContext>`, регистрация собственного DbContext и DateTimeOffset для служебных дат. Приложениям-потребителям требуется соответствующая адаптация и пересборка под .NET 10. Обновление системного SDK/runtime отдельно от зависимостей проекта не выполнялось.
+В `main` сохранены `EntityStorage.IClock`, негeneric-класс `EFEntityStorage` и `AddEntityStorage(...)` со встроенным `EfDbContext`. По согласованию служебные даты и `IClock.Now` используют `DateTimeOffset`. Generic API (`EFEntityStorage<TContext>`, `AddEntityStorage<TContext>`) и переименование часов вынесены в `codex/storage-api`. Приложениям-потребителям требуется пересборка под .NET 10 и учёт DateTimeOffset. Обновление системного SDK/runtime отдельно от зависимостей проекта не выполнялось.
 
 EF Plus batch Update использует EF query provider в обоих режимах. Режим Full применяется к чтению через LINQ to DB.
 

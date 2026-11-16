@@ -1,5 +1,4 @@
 ﻿using System;
-using EntityStorage.Abstract;
 using EntityStorage.Core;
 using EntityStorage.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +13,7 @@ namespace EntityStorage.Tests
         protected BaseTest(TranslatorMode translatorMode = TranslatorMode.EFOnly)
         {
             var serviceCollection = new ServiceCollection();
-            serviceCollection.AddScoped<IEntityStorageClock, Clock>();
+            serviceCollection.AddScoped<IClock, Clock>();
             if (translatorMode == TranslatorMode.Full)
                 serviceCollection.UseFullModeTranslator();
             else
