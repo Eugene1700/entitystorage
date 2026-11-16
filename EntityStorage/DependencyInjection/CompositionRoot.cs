@@ -11,7 +11,14 @@ namespace EntityStorage.DependencyInjection
             Action<DbContextOptionsBuilder> builder)
         {
             serviceCollection.AddDbContextPool<EfDbContext>(builder);
-            serviceCollection.AddScoped<IEntityStorage, EFEntityStorage>();
+            serviceCollection.AddScoped<IEntityStorage, EFEntityStorage<EfDbContext>>();
+        }
+        
+        public static void AddEntityStorage<TContext>(this IServiceCollection serviceCollection,
+            Action<DbContextOptionsBuilder> builder) where TContext : DbContext
+        {
+            serviceCollection.AddDbContextPool<TContext>(builder);
+            serviceCollection.AddScoped<IEntityStorage, EFEntityStorage<TContext>>();
         }
 
         public static void UseFullModeTranslator(this IServiceCollection serviceCollection)

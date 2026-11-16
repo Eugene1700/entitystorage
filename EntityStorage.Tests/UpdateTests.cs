@@ -30,22 +30,22 @@ namespace EntityStorage.Tests
             Assert.That(newEntity.Version, Is.EqualTo(0));
             Assert.That(newEntity.ModificationTime.ToString("dd.MM.yyyy hh:mm:ss"), Is.EqualTo("01.01.0001 12:00:00"));
 
+            var updateStarted = DateTimeOffset.UtcNow;
             await _entityStorage.UpdateSingle(newEntity, x => new TestModel
             {
                 Count = x.Count + 1,
             });
             
-            var datetimeNow1 = DateTime.Now;
+            var datetimeNow1 = DateTimeOffset.UtcNow;
             Assert.That(newEntity.Count, Is.EqualTo(2));
             Assert.That(newEntity.Version, Is.EqualTo(1));
-            Assert.That(newEntity.ModificationTime.ToString("dd.MM.yyyy hh:mm:ss"), Is.EqualTo(datetimeNow1.ToString("dd.MM.yyyy hh:mm:ss")));
+            Assert.That(newEntity.ModificationTime, Is.InRange(updateStarted.AddSeconds(-1), datetimeNow1));
 
             
             var reload = _entityStorage.Reload(newEntity);
-            var datetimeNow2 = DateTime.Now;
             Assert.That(reload.Count, Is.EqualTo(2));
             Assert.That(reload.Version, Is.EqualTo(1));
-            Assert.That(reload.ModificationTime.ToString("dd.MM.yyyy hh:mm:ss"), Is.EqualTo(datetimeNow2.ToString("dd.MM.yyyy hh:mm:ss")));
+            Assert.That(reload.ModificationTime, Is.EqualTo(newEntity.ModificationTime));
         }
         
         [Test]
@@ -61,16 +61,17 @@ namespace EntityStorage.Tests
             Assert.That(newEntity.Version, Is.EqualTo(0));
             Assert.That(newEntity.ModificationTime.ToString("dd.MM.yyyy hh:mm:ss"), Is.EqualTo("01.01.0001 12:00:00"));
 
+            var updateStarted = DateTimeOffset.UtcNow;
             await _entityStorage.Update<TestModel>(x=>x.Id == newEntity.Id, x => new TestModel
             {
                 Count = x.Count + 1,
             });
             
             var reload = _entityStorage.Reload(newEntity);
-            var datetimeNow2 = DateTime.Now;
+            var datetimeNow2 = DateTimeOffset.UtcNow;
             Assert.That(reload.Count, Is.EqualTo(2));
             Assert.That(reload.Version, Is.EqualTo(1));
-            Assert.That(reload.ModificationTime.ToString("dd.MM.yyyy hh:mm:ss"), Is.EqualTo(datetimeNow2.ToString("dd.MM.yyyy hh:mm:ss")));
+            Assert.That(reload.ModificationTime, Is.InRange(updateStarted.AddSeconds(-1), datetimeNow2));
         }
 
         [Test]

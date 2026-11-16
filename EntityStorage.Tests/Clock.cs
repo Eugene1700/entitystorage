@@ -1,9 +1,10 @@
 ﻿using System;
+using EntityStorage.Abstract;
 
 namespace EntityStorage.Tests
 {
-    public class Clock : IClock
+    public class Clock : IEntityStorageClock
     {
-        public DateTime Now => DateTime.Now;
+        public DateTimeOffset Now => DateTime.UtcNow;
     }
 }

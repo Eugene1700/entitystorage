@@ -1,9 +1,9 @@
 ﻿using System;
 
-namespace EntityStorage
+namespace EntityStorage.Abstract
 {
-    public interface IClock
+    public interface IEntityStorageClock
     {
-        public DateTime Now { get; }
+        public DateTimeOffset Now { get; }
     }
 }

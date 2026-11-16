@@ -4,24 +4,25 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading.Tasks;
+using EntityStorage.Abstract;
 using LinqToDB.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace EntityStorage.Core
 {
-    public sealed class EFEntityStorage : IEntityStorage
+    public sealed class EFEntityStorage<TContext> : IEntityStorage where TContext : DbContext
     {
-        private readonly EfDbContext _context;
-        private readonly IClock _clock;
+        private readonly TContext _context;
+        private readonly IEntityStorageClock _clock;
         private readonly IMode _mode;
-        
+
         private static readonly PropertyInfo VersionPropertyInfo =
             typeof(ModifiableEntity).GetProperty(nameof(ModifiableEntity.Version));
 
         private static readonly PropertyInfo ModificationTimePropertyInfo =
             typeof(ModifiableEntity).GetProperty(nameof(ModifiableEntity.ModificationTime));
 
-        public EFEntityStorage(EfDbContext context, IClock clock, IMode mode)
+        public EFEntityStorage(TContext context, IEntityStorageClock clock, IMode mode)
         {
             _context = context;
             _clock = clock;
@@ -79,25 +80,26 @@ namespace EntityStorage.Core
         public async Task<int> Update<T>(Expression<Func<T, bool>> matchCondition, Expression<Func<T, T>> setter)
             where T : class, IEntity, new()
         {
-            return await Z.EntityFramework.Plus.BatchUpdateExtensions.UpdateAsync(Select<T>().Where(matchCondition),
+            // EF Plus requires EF's query provider, including when Select uses LINQ to DB.
+            return await Z.EntityFramework.Plus.BatchUpdateExtensions.UpdateAsync(_context.Set<T>().Where(matchCondition),
                 PrepareUpdateSetter(setter));
         }
 
         public async Task UpdateSingle<T>(T entity, Expression<Func<T, T>> setter) where T : class, IEntity, new()
         {
             var entityEntry = _context.Entry(entity);
-            
+
             var actualSetter = PrepareUpdateSetter(setter);
-            var xMemberInit = (MemberInitExpression) actualSetter.Body;
+            var xMemberInit = (MemberInitExpression)actualSetter.Body;
             var action = CreateUpdateAction(actualSetter);
             action.Invoke(entity);
             foreach (var binding in xMemberInit.Bindings)
             {
-                var memberAssignment = (MemberAssignment) binding;
-                var propertyInfo = (PropertyInfo) memberAssignment.Member;
+                var memberAssignment = (MemberAssignment)binding;
+                var propertyInfo = (PropertyInfo)memberAssignment.Member;
                 entityEntry.Property(propertyInfo.Name).IsModified = true;
             }
-            
+
             await SaveChangesAndClearChangeTrackerAsync();
         }
 
@@ -120,8 +122,8 @@ namespace EntityStorage.Core
                 actualSetter = PatchVersionAndModificationTime(setter, false);
             return actualSetter;
         }
-        
-        private static readonly PropertyInfo nowPropertyInfo = typeof(DateTime).GetProperty(nameof(DateTime.Now),
+
+        private static readonly PropertyInfo nowPropertyInfo = typeof(DateTimeOffset).GetProperty(nameof(DateTimeOffset.UtcNow),
             BindingFlags.Static | BindingFlags.GetProperty | BindingFlags.Public);
 
         private Expression<Func<T, T>> PatchVersionAndModificationTime<T>(Expression<Func<T, T>> exp,
@@ -136,18 +138,18 @@ namespace EntityStorage.Core
                 },
             };
             if (setZeroVersion)
-                expressions.Add(VersionPropertyInfo, Expression.Constant((int) 1));
+                expressions.Add(VersionPropertyInfo, Expression.Constant((int)1));
             else
                 expressions.Add(VersionPropertyInfo,
                     Expression.Add(Expression.Property(exp.Parameters[0], VersionPropertyInfo),
-                        Expression.Constant((int) 1)));
+                        Expression.Constant((int)1)));
             return PatchMemberAssigment(exp, expressions);
         }
-        
+
         private Expression<Func<T, T>> PatchMemberAssigment<T>(Expression<Func<T, T>> setter,
             Dictionary<PropertyInfo, Expression> patchers) where T : class, IEntity
         {
-            var xMemberInit = (MemberInitExpression) setter.Body;
+            var xMemberInit = (MemberInitExpression)setter.Body;
             var bindings = new List<MemberBinding>();
             var alreadyAssigned = new List<PropertyInfo>();
             foreach (var binding in xMemberInit.Bindings)
@@ -171,13 +173,13 @@ namespace EntityStorage.Core
 
         private static Action<T> CreateUpdateAction<T>(Expression<Func<T, T>> setter) where T : class, IEntity
         {
-            var xMemberInit = (MemberInitExpression) setter.Body;
+            var xMemberInit = (MemberInitExpression)setter.Body;
             return CreateUpdateAction<T>(xMemberInit);
         }
 
         private static Action<T> CreateUpdateAction<T>(Expression<Func<T>> creator) where T : class, IEntity
         {
-            var xMemberInitExp = (MemberInitExpression) creator.Body;
+            var xMemberInitExp = (MemberInitExpression)creator.Body;
             //todo add creation time and test  it
             return CreateUpdateAction<T>(xMemberInitExp);
         }
@@ -188,8 +190,8 @@ namespace EntityStorage.Core
             var updateExpressionsList = new List<Expression>();
             foreach (var binding in xMemberInit.Bindings)
             {
-                var memberAssignment = (MemberAssignment) binding;
-                var propertyInfo = (PropertyInfo) memberAssignment.Member;
+                var memberAssignment = (MemberAssignment)binding;
+                var propertyInfo = (PropertyInfo)memberAssignment.Member;
                 var assignExp = Expression.Assign(Expression.Property(parameter, propertyInfo),
                     GetValueExpression(memberAssignment.Expression, parameter));
                 updateExpressionsList.Add(assignExp);
@@ -219,7 +221,7 @@ namespace EntityStorage.Core
                 return base.VisitParameter(parameter);
             }
         }
-        
+
         private void SetServiceColumnsForUpdate<T>(T newEntity) where T : class, IEntity, new()
         {
             if (newEntity is ModifiableEntity modificableEntity)
@@ -231,10 +233,16 @@ namespace EntityStorage.Core
 
         private void SetServiceColumnForCreate<T>(T newEntity) where T : class, IEntity, new()
         {
+            var now = _clock.Now;
             if (newEntity is StandardEntity standardEntity)
             {
-                standardEntity.CreationTime = _clock.Now;
-                standardEntity.SortDate = _clock.Now.Date;
+                standardEntity.CreationTime = now;
+                standardEntity.SortDate = new DateTimeOffset(
+                    now.Year, now.Month, now.Day,
+                    0, 0, 0,
+                    now.Offset
+                );
+                ;
             }
         }
     }
