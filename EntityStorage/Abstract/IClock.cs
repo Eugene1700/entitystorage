@@ -4,6 +4,6 @@ namespace EntityStorage
 {
     public interface IClock
     {
-        public DateTime Now { get; }
+        public DateTimeOffset Now { get; }
     }
 }

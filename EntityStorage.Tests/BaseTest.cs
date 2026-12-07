@@ -10,11 +10,14 @@ namespace EntityStorage.Tests
     public class BaseTest
     {
         private const string DevDb = "dev.db";
-        protected BaseTest()
+        protected BaseTest(TranslatorMode translatorMode = TranslatorMode.EFOnly)
         {
             var serviceCollection = new ServiceCollection();
             serviceCollection.AddScoped<IClock, Clock>();
-            serviceCollection.UseEFOnlyTranslator();
+            if (translatorMode == TranslatorMode.Full)
+                serviceCollection.UseFullModeTranslator();
+            else
+                serviceCollection.UseEFOnlyTranslator();
             serviceCollection.AddEntityStorage(x=>x.UseSqlite($"Data Source={DevDb}"));
             ServiceProvider = serviceCollection.BuildServiceProvider();
         }

@@ -8,6 +8,10 @@ namespace EntityStorage.Core
 {
     public class EfDbContext : DbContext
     {
+        public EfDbContext(DbContextOptions dbContextOptions) : base(dbContextOptions)
+        {
+            
+        }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             var iType = typeof(IEntity);
@@ -23,10 +27,7 @@ namespace EntityStorage.Core
             {
                 if (type.GetCustomAttribute<NotMappedAttribute>() != null)
                     continue;
-                MethodInfo method = modelBuilder.GetType().GetMethod("Entity", new Type[] { });
-                method = method?.MakeGenericMethod(type);
-                method?.Invoke(modelBuilder, null);
-                
+                modelBuilder.Entity(type);
             }
             base.OnModelCreating(modelBuilder);
         }

@@ -12,9 +12,9 @@ namespace EntityStorage.Core
         public long Id { get; set; }
 
         [Column("I_CREATION_TIME")]
-        public DateTime CreationTime { get; set; }
+        public DateTimeOffset CreationTime { get; set; }
         
         [Column("I_SORT_DATE")]
-        public DateTime SortDate { get; set; }
+        public DateTimeOffset SortDate { get; set; }
     }
 }
